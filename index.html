@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Poker Trainer</title>
+  <meta name="theme-color" content="#0f141d">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Poker Trainer">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="logo">♠</span> Poker Trainer</div>
+    <span id="sync-dot" class="sync-dot off" title="Sync is off"></span>
+  </header>
+  <main id="view"></main>
+  <nav class="tabs">
+    <button data-view="train"><span class="ico">▶</span>Train<span class="badge" hidden></span></button>
+    <button data-view="ranges"><span class="ico">▦</span>Ranges</button>
+    <button data-view="principles"><span class="ico">✎</span>Principles</button>
+    <button data-view="stats"><span class="ico">📈</span>Stats</button>
+    <button data-view="settings"><span class="ico">⚙</span>Settings</button>
+  </nav>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
