@@ -54,29 +54,26 @@ const RFI = {
   SB: '22+, A2s+, K2s+, Q4s+, J6s+, T6s+, 96s+, 85s+, 75s+, 64s+, 54s, A2o+, K8o+, Q9o+, J9o+, T9o',
 };
 
+// Your 3-bet range, used in every "facing an open" spot. Hands outside it call or fold per the call ranges below.
+export const THREE_BET = 'JJ+, AQs+, AKo';
+
+// [hero, opener, call range]
 const VS_OPEN = [
   ['BB', 'BTN',
-    '22+, A2s+, K2s+, Q2s+, J4s+, T5s+, 95s+, 85s+, 74s+, 63s+, 53s+, 42s+, A2o+, K5o+, Q7o+, J7o+, T7o+, 97o+, 87o, 76o',
-    'TT+, AJs+, KQs, A5s-A4s, K9s, Q9s, J9s, 76s, 65s, AJo+, KQo'],
+    '22+, A2s+, K2s+, Q2s+, J4s+, T5s+, 95s+, 85s+, 74s+, 63s+, 53s+, 42s+, A2o+, K5o+, Q7o+, J7o+, T7o+, 97o+, 87o, 76o'],
   ['BB', 'CO',
-    '22+, A2s+, K3s+, Q5s+, J6s+, T6s+, 96s+, 85s+, 75s+, 64s+, 54s, A7o+, K9o+, Q9o+, J9o+, T9o, 98o',
-    'TT+, AQs+, KQs, A5s-A4s, KTs, 76s, AQo+'],
+    '22+, A2s+, K3s+, Q5s+, J6s+, T6s+, 96s+, 85s+, 75s+, 64s+, 54s, A7o+, K9o+, Q9o+, J9o+, T9o, 98o'],
   ['BB', 'UTG',
-    '22+, A2s+, K6s+, Q8s+, J8s+, T8s+, 97s+, 86s+, 76s, 65s, 54s, ATo+, KJo+, QJo',
-    'QQ+, AKs, AKo, A5s-A4s'],
+    '22+, A2s+, K6s+, Q8s+, J8s+, T8s+, 97s+, 86s+, 76s, 65s, 54s, ATo+, KJo+, QJo'],
   ['BB', 'SB',
-    '22+, A2s+, K2s+, Q2s+, J3s+, T5s+, 95s+, 85s+, 74s+, 64s+, 53s+, 43s, A2o+, K4o+, Q7o+, J7o+, T7o+, 97o+, 87o, 76o',
-    '99+, ATs+, KTs+, QJs, A5s-A2s, J9s, T9s, ATo+, KJo+'],
-  ['SB', 'BTN', '', '88+, A8s+, A5s-A4s, KTs+, QTs+, JTs, T9s, AJo+, KQo'],
+    '22+, A2s+, K2s+, Q2s+, J3s+, T5s+, 95s+, 85s+, 74s+, 64s+, 53s+, 43s, A2o+, K4o+, Q7o+, J7o+, T7o+, 97o+, 87o, 76o'],
+  ['SB', 'BTN', ''],
   ['BTN', 'CO',
-    '22+, A2s+, K9s+, Q9s+, J9s+, T8s+, 97s+, 87s, 76s, 65s, ATo+, KJo+, QJo',
-    'TT+, AJs+, KQs, A5s-A4s, AQo+'],
+    '22+, A2s+, K9s+, Q9s+, J9s+, T8s+, 97s+, 87s, 76s, 65s, ATo+, KJo+, QJo'],
   ['BTN', 'HJ',
-    '22+, A8s+, K9s+, Q9s+, J9s+, T9s, 98s, 87s, 76s, AJo+, KQo',
-    'JJ+, AQs+, KQs, A5s-A4s, AKo'],
+    '22+, A8s+, K9s+, Q9s+, J9s+, T9s, 98s, 87s, 76s, AJo+, KQo'],
   ['CO', 'HJ',
-    '55+, ATs+, KTs+, QTs+, JTs, T9s, AQo',
-    'JJ+, AQs+, KQs, A5s-A4s, AKo'],
+    '55+, ATs+, KTs+, QTs+, JTs, T9s, AQo'],
 ];
 
 const VS_3BET = [
@@ -95,8 +92,8 @@ export function defaultScenarios() {
   for (const pos of ['UTG', 'MP', 'LJ', 'HJ', 'CO', 'BTN', 'SB']) {
     out.push({ id: `rfi_${pos}`, type: 'rfi', hero: pos, villain: '', actions: ['raise', 'fold'], def: 'fold', range: build([['raise', RFI[pos]]]) });
   }
-  for (const [hero, villain, call, three] of VS_OPEN) {
-    out.push({ id: `vo_${hero}_${villain}`, type: 'vs_open', hero, villain, actions: ['3bet', 'call', 'fold'], def: 'fold', range: build([['call', call], ['3bet', three]]) });
+  for (const [hero, villain, call] of VS_OPEN) {
+    out.push({ id: `vo_${hero}_${villain}`, type: 'vs_open', hero, villain, actions: ['3bet', 'call', 'fold'], def: 'fold', range: build([['call', call], ['3bet', THREE_BET]]) });
   }
   for (const [hero, villain, call, four] of VS_3BET) {
     out.push({ id: `v3_${hero}_${villain}`, type: 'vs_3bet', hero, villain, actions: ['4bet', 'call', 'fold'], def: 'fold', range: build([['call', call], ['4bet', four]]) });

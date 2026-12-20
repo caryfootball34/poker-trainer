@@ -31,6 +31,7 @@ function fresh() {
   }
   return {
     v: 1,
+    rv: RANGES_VERSION,
     deviceId: uid(),
     scenarios,
     principles,
@@ -50,10 +51,31 @@ function load() {
       s.settings = { ...DEFAULT_SETTINGS, ...s.settings };
       s.recalls ||= [];
       s.daily ||= {};
+      migrateRanges(s);
       return s;
     }
   } catch (e) { console.error('Could not read saved data', e); }
   return fresh();
+}
+
+// Bump when the starter ranges change, so browsers that already saved the old ones pick up the new ones.
+// v2: 3-bet range JJ+, AQs+, AKo in every "facing an open" spot.
+const RANGES_VERSION = 2;
+function migrateRanges(s) {
+  if ((s.rv || 1) >= RANGES_VERSION) return;
+  const now = Date.now();
+  for (const d of defaultScenarios()) {
+    const cur = s.scenarios[d.id];
+    if (d.type !== 'vs_open' || !cur || cur.deleted) continue;
+    // Hands whose right answer changed start over in spaced repetition.
+    for (const k of Object.keys(s.items)) {
+      const [sid, hand] = k.split('|');
+      if (sid === d.id && (cur.range[hand] || cur.def) !== (d.range[hand] || d.def)) delete s.items[k];
+    }
+    s.scenarios[d.id] = { ...cur, range: d.range, def: d.def, actions: d.actions, updatedAt: now };
+  }
+  s.rv = RANGES_VERSION;
+  try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) { /* saved on next change */ }
 }
 
 export const state = load();
