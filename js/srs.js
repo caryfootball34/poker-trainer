@@ -1,5 +1,5 @@
 // Spaced repetition: which hand to ask next, and when to see a principle again.
-import { state } from './store.js';
+import { state, isTraining } from './store.js';
 import { ALL_HANDS, neighbours, combos } from './hands.js';
 import { ACTIONS } from './defaults.js';
 
@@ -60,7 +60,7 @@ export function dueItems(sids, now = Date.now()) {
   const out = [];
   for (const [k, it] of Object.entries(state.items)) {
     const [sid, hand] = k.split('|');
-    if (!allowed.has(sid) || !state.scenarios[sid] || state.scenarios[sid].deleted) continue;
+    if (!allowed.has(sid) || !isTraining(state.scenarios[sid])) continue;
     if (it.n > 0 && it.due <= now) out.push({ sid, hand, it });
   }
   return out.sort((a, b) => a.it.b - b.it.b || a.it.due - b.it.due);
@@ -76,7 +76,7 @@ function weighted(list) {
 // A drill session. mode: smart | borderline | random | review
 export class Session {
   constructor({ sids, mode = 'smart', length = 25, focus = null }) {
-    this.sids = sids.filter(id => state.scenarios[id] && !state.scenarios[id].deleted);
+    this.sids = sids.filter(id => isTraining(state.scenarios[id]));
     this.mode = mode;
     this.length = length;
     this.focus = focus; // list of {sid, hand} to work through first

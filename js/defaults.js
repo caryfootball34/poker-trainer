@@ -54,10 +54,11 @@ const RFI = {
   SB: '22+, A2s+, K2s+, Q4s+, J6s+, T6s+, 96s+, 85s+, 75s+, 64s+, 54s, A2o+, K8o+, Q9o+, J9o+, T9o',
 };
 
-// Your 3-bet range, used in every "facing an open" spot. Hands outside it call or fold per the call ranges below.
+// Your 3-bet range, used in every "facing an open" spot. Everything else is a fold for now.
 export const THREE_BET = 'JJ+, AQs+, AKo';
 
-// [hero, opener, call range]
+// [hero, opener, starter calling range]. The calling ranges are not trained yet: add one to a spot
+// from Ranges > the spot > More > "Add starter calling range" once you have learned it.
 const VS_OPEN = [
   ['BB', 'BTN',
     '22+, A2s+, K2s+, Q2s+, J4s+, T5s+, 95s+, 85s+, 74s+, 63s+, 53s+, 42s+, A2o+, K5o+, Q7o+, J7o+, T7o+, 97o+, 87o, 76o'],
@@ -85,6 +86,15 @@ const VS_3BET = [
     'QQ+, AKs, AKo, A5s'],
 ];
 
+// Starter calling range for a "facing an open" spot, as a Set of hands (or null).
+export function starterCalls(id) {
+  const row = VS_OPEN.find(([hero, villain]) => `vo_${hero}_${villain}` === id);
+  if (!row || !row[2]) return null;
+  const set = parseRange(row[2]);
+  for (const hd of parseRange(THREE_BET)) set.delete(hd);
+  return set;
+}
+
 export function defaultScenarios() {
   const now = Date.now();
   const out = [];
@@ -93,10 +103,11 @@ export function defaultScenarios() {
     out.push({ id: `rfi_${pos}`, type: 'rfi', hero: pos, villain: '', actions: ['raise', 'fold'], def: 'fold', range: build([['raise', RFI[pos]]]) });
   }
   for (const [hero, villain, call] of VS_OPEN) {
-    out.push({ id: `vo_${hero}_${villain}`, type: 'vs_open', hero, villain, actions: ['3bet', 'call', 'fold'], def: 'fold', range: build([['call', call], ['3bet', THREE_BET]]) });
+    out.push({ id: `vo_${hero}_${villain}`, type: 'vs_open', hero, villain, actions: ['3bet', 'fold'], def: 'fold', range: build([['3bet', THREE_BET]]) });
   }
   for (const [hero, villain, call, four] of VS_3BET) {
-    out.push({ id: `v3_${hero}_${villain}`, type: 'vs_3bet', hero, villain, actions: ['4bet', 'call', 'fold'], def: 'fold', range: build([['call', call], ['4bet', four]]) });
+    // Not learned yet: stored, but left out of training until switched on.
+    out.push({ id: `v3_${hero}_${villain}`, type: 'vs_3bet', hero, villain, actions: ['4bet', 'call', 'fold'], def: 'fold', range: build([['call', call], ['4bet', four]]), active: false });
   }
   return out.map(sc => ({ ...sc, name: autoName(sc), desc: '', builtin: true, order: order++, updatedAt: now }));
 }

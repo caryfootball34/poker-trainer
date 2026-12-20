@@ -1,5 +1,5 @@
 // Stats tab: progress over time and weak spots.
-import { state, scenarioList, today } from './store.js';
+import { state, scenarioList, today, isTraining } from './store.js';
 import { ACTIONS } from './defaults.js';
 import { LEAK_LABEL, leakOf, MAX_LEVEL } from './srs.js';
 import { h, pct, rangeGrid, sparkSvg } from './ui.js';
@@ -28,7 +28,7 @@ export function weakScenarios(k = 3) {
   const recent = state.log.filter(e => e.t > Date.now() - 30 * DAY);
   const m = byScenario(recent);
   return Object.entries(m)
-    .filter(([sid, r]) => r.n >= 15 && state.scenarios[sid] && !state.scenarios[sid].deleted)
+    .filter(([sid, r]) => r.n >= 15 && isTraining(state.scenarios[sid]))
     .map(([sid, r]) => ({ sid, acc: pct(r.ok, r.n), n: r.n }))
     .sort((a, b) => a.acc - b.acc).slice(0, k).filter(x => x.acc < 95);
 }
@@ -38,7 +38,7 @@ function weakHands(limit = 15) {
   for (const [k, it] of Object.entries(state.items)) {
     const [sid, hand] = k.split('|');
     const sc = state.scenarios[sid];
-    if (!sc || sc.deleted || it.n < 2) continue;
+    if (!isTraining(sc) || it.n < 2) continue;
     const miss = it.n - it.ok;
     if (!miss) continue;
     out.push({ sid, hand, it, score: miss / it.n + (it.b === 0 ? 0.3 : 0) + Math.min(miss, 5) * 0.05 });
@@ -81,7 +81,7 @@ function render() {
   const leakTotal = Object.values(leaks).reduce((a, b) => a + b, 0);
 
   const m30 = byScenario(log.filter(e => e.t > now - 30 * DAY));
-  const rows = scenarioList().map(sc => {
+  const rows = scenarioList({ training: true }).map(sc => {
     const r = m30[sc.id];
     const its = Object.entries(state.items).filter(([k]) => k.startsWith(sc.id + '|')).map(([, v]) => v);
     return { sc, n: r?.n || 0, acc: r ? pct(r.ok, r.n) : null, ms: r ? r.ms / r.n / 1000 : null, mastered: its.filter(i => i.b >= 4).length, seen: its.length };

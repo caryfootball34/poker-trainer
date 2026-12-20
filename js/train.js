@@ -1,5 +1,5 @@
 // Train tab: start screen, the preflop drill, and range-recall.
-import { state, save, scenarioList, logAnswer, uid, today, bumpDaily } from './store.js';
+import { state, save, scenarioList, logAnswer, uid, today, bumpDaily, isTraining } from './store.js';
 import { ACTIONS, SCENARIO_TYPES, describe } from './defaults.js';
 import { dealCards, combos, ALL_HANDS } from './hands.js';
 import { Session, grade, dueItems, principlesDue, LEAK_LABEL, itemKey, answerOf } from './srs.js';
@@ -26,9 +26,9 @@ function setKeys(fn) {
 
 function renderHome() {
   setKeys(null);
-  const scs = scenarioList();
+  const scs = scenarioList({ training: true });
   if (!selected) selected = new Set(state.settings.lastSelected || scs.map(s => s.id));
-  for (const id of [...selected]) if (!state.scenarios[id] || state.scenarios[id].deleted) selected.delete(id);
+  for (const id of [...selected]) if (!isTraining(state.scenarios[id])) selected.delete(id);
 
   const allIds = scs.map(s => s.id);
   const due = dueItems(allIds).length;

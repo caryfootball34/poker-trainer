@@ -60,13 +60,19 @@ function load() {
 
 // Bump when the starter ranges change, so browsers that already saved the old ones pick up the new ones.
 // v2: 3-bet range JJ+, AQs+, AKo in every "facing an open" spot.
-const RANGES_VERSION = 2;
+// v3: train only opens and 3-bets: facing-open spots become 3-bet or fold, facing-3-bet spots switched off.
+const RANGES_VERSION = 3;
 function migrateRanges(s) {
   if ((s.rv || 1) >= RANGES_VERSION) return;
   const now = Date.now();
   for (const d of defaultScenarios()) {
     const cur = s.scenarios[d.id];
-    if (d.type !== 'vs_open' || !cur || cur.deleted) continue;
+    if (!cur || cur.deleted) continue;
+    if (d.type === 'vs_3bet') {
+      if (cur.active !== false) s.scenarios[d.id] = { ...cur, active: false, updatedAt: now };
+      continue;
+    }
+    if (d.type !== 'vs_open') continue;
     // Hands whose right answer changed start over in spaced repetition.
     for (const k of Object.keys(s.items)) {
       const [sid, hand] = k.split('|');
@@ -103,9 +109,12 @@ export function replaceState(next) {
   listeners.forEach(fn => fn());
 }
 
-export function scenarioList({ includeDeleted = false } = {}) {
+// A spot is "in training" unless you switched it off (active: false) or deleted it.
+export const isTraining = sc => !!sc && !sc.deleted && sc.active !== false;
+
+export function scenarioList({ includeDeleted = false, training = false } = {}) {
   return Object.values(state.scenarios)
-    .filter(s => includeDeleted || !s.deleted)
+    .filter(s => (includeDeleted || !s.deleted) && (!training || isTraining(s)))
     .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
 }
 

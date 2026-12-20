@@ -1,6 +1,6 @@
 // Ranges tab: list of spots and the range editor.
-import { state, save, scenarioList, uid } from './store.js';
-import { ACTIONS, POSITIONS, SCENARIO_TYPES, describe, autoName, defaultScenarios } from './defaults.js';
+import { state, save, scenarioList, uid, isTraining } from './store.js';
+import { ACTIONS, POSITIONS, SCENARIO_TYPES, describe, autoName, defaultScenarios, starterCalls } from './defaults.js';
 import { parseRange, formatRange, ALL_HANDS } from './hands.js';
 import { itemKey } from './srs.js';
 import { h, rangeGrid, rangeBreakdown, toast, modal } from './ui.js';
@@ -14,17 +14,22 @@ export function mountRanges(el, opts = {}) {
 
 function renderList() {
   const scs = scenarioList();
+  const on = scs.filter(isTraining), off = scs.filter(sc => !isTraining(sc));
+  const row = sc => h('button', { class: 'list-row', onclick: () => renderEditor(sc.id) },
+    h('div', { class: 'col tight' }, h('b', {}, sc.name), h('span', { class: 'muted small' }, describe(sc))),
+    h('span', { class: 'chev' }, '›'));
   root.replaceChildren(
     h('div', { class: 'row between' }, h('h2', {}, 'Your ranges'), h('button', { class: 'btn primary', onclick: newScenario }, '+ New spot')),
     h('p', { class: 'muted' }, 'Tap a spot to edit its range. The drills always quiz you on what is saved here.'),
     ...Object.entries(SCENARIO_TYPES).map(([type, info]) => {
-      const group = scs.filter(s => s.type === type);
+      const group = on.filter(s => s.type === type);
       if (!group.length) return null;
-      return h('section', { class: 'card-box col' }, h('h3', {}, info.label),
-        h('div', { class: 'list' }, group.map(sc => h('button', { class: 'list-row', onclick: () => renderEditor(sc.id) },
-          h('div', { class: 'col tight' }, h('b', {}, sc.name), h('span', { class: 'muted small' }, describe(sc))),
-          h('span', { class: 'chev' }, '›')))));
-    }));
+      return h('section', { class: 'card-box col' }, h('h3', {}, info.label), h('div', { class: 'list' }, group.map(row)));
+    }),
+    off.length ? h('section', { class: 'card-box col off-group' },
+      h('h3', {}, 'Not training yet'),
+      h('p', { class: 'muted small' }, 'These spots are stored but left out of drills, reviews and stats. When you have learned one, open it and switch on "Include in training".'),
+      h('div', { class: 'list' }, off.map(row))) : null);
 }
 
 function newScenario() {
@@ -178,6 +183,11 @@ function renderEditor(id, draftNew) {
       const d = defaultScenarios().find(x => x.id === sc.id);
       if (d) { sc.range = d.range; sc.def = d.def; sc.actions = d.actions; dirty = true; document.querySelector('.modal-back')?.remove(); syncForm(); rebuildGrid(); drawStats(); toast('Starter range loaded. Save to keep it.'); }
     } }, 'Reset to starter range') : null,
+    sc.type === 'vs_open' && starterCalls(sc.id) ? h('button', { class: 'btn', onclick: () => {
+      if (!sc.actions.includes('call')) sc.actions = ['3bet', 'call', 'fold'].filter(a => a === 'call' || sc.actions.includes(a));
+      for (const hd of starterCalls(sc.id)) if (!sc.range[hd]) sc.range[hd] = 'call';
+      dirty = true; document.querySelector('.modal-back')?.remove(); syncForm(); rebuildGrid(); drawStats(); toast('Starter calling range added. Save to keep it.');
+    } }, 'Add starter calling range') : null,
     h('button', { class: 'btn', onclick: () => { sc.range = {}; dirty = true; document.querySelector('.modal-back')?.remove(); rebuildGrid(); drawStats(); } }, 'Clear the grid'),
     state.scenarios[sc.id] ? h('button', { class: 'btn danger', onclick: () => {
       if (!confirm(`Delete "${sc.name}"? Its practice history stays in your stats.`)) return;
@@ -192,7 +202,10 @@ function renderEditor(id, draftNew) {
       h('div', { class: 'row wrap fields' }, h('label', { class: 'field' }, 'Type', typeSel), h('label', { class: 'field' }, 'Hero', heroSel), villField),
       descField,
       h('div', { class: 'col tight' }, h('span', { class: 'lbl' }, 'Actions'), actionsBox),
-      h('label', { class: 'field' }, 'Blank hands mean', defSel)),
+      h('label', { class: 'field' }, 'Blank hands mean', defSel),
+      h('label', { class: 'switch-row' },
+        h('div', {}, h('div', {}, 'Include in training'), h('div', { class: 'muted small' }, 'Off = kept here, but left out of drills, reviews and stats.')),
+        h('input', { type: 'checkbox', checked: sc.active !== false, onchange: e => { sc.active = e.target.checked; dirty = true; } }))),
     h('section', { class: 'card-box col' },
       h('p', { class: 'muted small' }, 'Pick an action, then tap or drag across hands. Tap a hand already in that action to clear it. "Mixed with" paints hands where either action is right.'),
       brushes, gridSlot, breakdown),
